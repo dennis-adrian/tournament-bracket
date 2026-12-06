@@ -9,6 +9,15 @@ import {
 import { fileToJpegBlob, nameFromFile } from '../contest/images';
 import { saveHostToken } from '../contest/tokens';
 import { VOTING_SYSTEMS, type VotingSystem } from '../contest/types';
+import {
+  DURATION_MAX_MINUTES,
+  DURATION_UNITS,
+  bestUnit,
+  clampDurationMinutes,
+  formatDuration,
+  unitMinutes,
+  type DurationUnit,
+} from '../contest/duration';
 import { EditableName } from '../components/EditableName';
 import { LightboxImage } from '../components/LightboxImage';
 
@@ -19,9 +28,8 @@ type DraftEntry = {
   previewUrl: string;
 };
 
-const DURATION_PRESETS = [5, 10, 15, 30];
-const DURATION_MIN = 1;
-const DURATION_MAX = 180;
+// In minutes.
+const DURATION_PRESETS = [5, 10, 15, 30, 60, 24 * 60, 7 * 24 * 60];
 const MAX_ENTRIES = 20;
 const UPLOAD_CONCURRENCY = 4;
 
@@ -37,9 +45,21 @@ type PendingCreate = {
   entriesAdded: boolean;
 };
 
-function clampDuration(value: number): number {
-  if (!Number.isFinite(value)) return DURATION_MIN;
-  return Math.min(DURATION_MAX, Math.max(DURATION_MIN, Math.trunc(value)));
+function maxAmountFor(unit: DurationUnit): number {
+  return Math.floor(DURATION_MAX_MINUTES / unitMinutes(unit));
+}
+
+function clampAmount(value: number, unit: DurationUnit): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(maxAmountFor(unit), Math.max(1, Math.trunc(value)));
+}
+
+function presetLabel(minutes: number): string {
+  const unit = bestUnit(minutes);
+  const amount = minutes / unitMinutes(unit);
+  if (unit === 'days' && amount === 7) return '1 semana';
+  const short = { minutes: 'min', hours: 'h', days: amount === 1 ? 'día' : 'días' };
+  return `${amount} ${short[unit]}`;
 }
 
 async function runWithConcurrency<T>(
@@ -75,7 +95,13 @@ export function CreateContestPage() {
   const pendingCreateRef = useRef<PendingCreate | null>(null);
   const [name, setName] = useState('Concurso de dibujos');
   const [system, setSystem] = useState<VotingSystem>('plurality');
-  const [duration, setDuration] = useState(10);
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>('minutes');
+  // Text, so the field can be cleared while typing a new number.
+  const [durationAmount, setDurationAmount] = useState('10');
+  const duration = clampDurationMinutes(
+    clampAmount(Number(durationAmount) || 1, durationUnit) *
+      unitMinutes(durationUnit),
+  );
   const [entries, setEntries] = useState<DraftEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -240,27 +266,61 @@ export function CreateContestPage() {
             type="button"
             className={duration === minutes ? 'primary' : undefined}
             disabled={settingsDisabled}
-            onClick={() => setDuration(minutes)}
+            onClick={() => {
+              const unit = bestUnit(minutes);
+              setDurationUnit(unit);
+              setDurationAmount(String(minutes / unitMinutes(unit)));
+            }}
           >
-            {minutes} min
+            {presetLabel(minutes)}
           </button>
         ))}
-        <label className="duration-custom">
-          <input
-            type="number"
-            min={DURATION_MIN}
-            max={DURATION_MAX}
-            value={duration}
-            disabled={settingsDisabled}
-            onChange={(e) => {
-              const next = Number(e.target.value);
-              if (e.target.value === '' || !Number.isFinite(next)) return;
-              setDuration(clampDuration(next));
-            }}
-          />
-          minutos
-        </label>
       </div>
+      <div className="duration-row duration-custom">
+        <input
+          type="number"
+          aria-label="Duración"
+          min={1}
+          max={maxAmountFor(durationUnit)}
+          step={1}
+          value={durationAmount}
+          disabled={settingsDisabled}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === '') {
+              setDurationAmount('');
+              return;
+            }
+            const next = Number(raw);
+            if (!Number.isFinite(next)) return;
+            setDurationAmount(String(clampAmount(next, durationUnit)));
+          }}
+          onBlur={() => {
+            if (durationAmount === '') setDurationAmount('1');
+          }}
+        />
+        <select
+          aria-label="Unidad de tiempo"
+          value={durationUnit}
+          disabled={settingsDisabled}
+          onChange={(e) => {
+            const unit = e.target.value as DurationUnit;
+            setDurationUnit(unit);
+            setDurationAmount(
+              String(clampAmount(Number(durationAmount) || 1, unit)),
+            );
+          }}
+        >
+          {DURATION_UNITS.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.plural}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="field-hint">
+        Total: {formatDuration(duration)} · máximo 7 días.
+      </p>
 
       <h2 className="section-title">Dibujos</h2>
       <div className="setup-form">
