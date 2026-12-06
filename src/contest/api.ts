@@ -6,6 +6,8 @@ const RPC_ERRORS_ES: Record<string, string> = {
   'Invalid host token': 'Token de organizador no válido',
   'Contest name must be between 1 and 80 characters':
     'El nombre del concurso debe tener entre 1 y 80 caracteres',
+  'Duration must be between 1 minute and 7 days':
+    'La duración debe estar entre 1 minuto y 7 días',
   'Duration must be between 1 and 180 minutes':
     'La duración debe estar entre 1 y 180 minutos',
   'Invalid voting system': 'Sistema de votación no válido',

@@ -6,6 +6,7 @@ import {
   publicImageUrl,
   startContest,
 } from '../contest/api';
+import { formatDuration } from '../contest/duration';
 import { getHostToken } from '../contest/tokens';
 import { useContest } from '../contest/useContest';
 import { VOTING_SYSTEMS, activeEntries, contestRound, isRunoffRound } from '../contest/types';
@@ -137,8 +138,7 @@ export function HostPage() {
       </p>
       <header className="setup-header">
         <p className="eyebrow">
-          {systemLabel} · {data.duration_minutes}{' '}
-          {data.duration_minutes === 1 ? 'minuto' : 'minutos'} ·{' '}
+          {systemLabel} · {formatDuration(data.duration_minutes)} ·{' '}
           {data.entries.length}{' '}
           {data.entries.length === 1 ? 'dibujo' : 'dibujos'}
           {runoff ? ` · desempate ronda ${round}` : ''}
@@ -192,8 +192,7 @@ export function HostPage() {
             disabled={busy || data.entries.length < 2}
             onClick={() => void handleStart()}
           >
-            Abrir votación por {data.duration_minutes}{' '}
-            {data.duration_minutes === 1 ? 'minuto' : 'minutos'}
+            Abrir votación por {formatDuration(data.duration_minutes)}
           </button>
         </section>
       )}

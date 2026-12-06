@@ -859,15 +859,21 @@ input[type='number']:focus {
   align-items: center;
   margin-bottom: 8px;
 }
-.duration-custom {
-  display: inline-flex;
+.duration-row.duration-custom {
+  flex-direction: row;
   align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 14px;
 }
 .duration-custom input {
-  width: 72px;
+  width: 96px;
+}
+.duration-custom select {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card-bg);
+  color: var(--text-h);
 }
 .share-box,
 .host-status,
